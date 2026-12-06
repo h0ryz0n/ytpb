@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# Exit codes: 0 ok | 1 failure | 2 usage/config error | 3 item warnings (e.g. deleted/private)
+set -Eeuo pipefail
+
+CFG=""; BIN=""; DEST=""; DRY=0; LIST=0
+URLS=(); LABELS=()
+
+log()   { printf '%(%F %T)T [ytpb] %s\n' -1 "$*" >&2; }
+die()   { log "ERROR: $*"; exit 2; }
+lines() { [[ -f "$1" ]] && wc -l <"$1" || echo 0; }
+need()  { local c; for c in "$@"; do command -v "$c" >/dev/null || die "missing command: $c"; done; }
+
+trim() {
+  local v=$1
+  v=${v#"${v%%[![:space:]]*}"}
+  printf '%s' "${v%"${v##*[![:space:]]}"}"
+}
+
+parse_args() {
+  while (($#)); do
+    case "$1" in
+      -c|--config-dir) (($# >= 2)) || die "missing arg for $1"; CFG=$2; shift ;;
+      -b|--bin)        (($# >= 2)) || die "missing arg for $1"; BIN=$2; shift ;;
+      -d|--dest)       (($# >= 2)) || die "missing arg for $1"; DEST=$2; shift ;;
+      -n|--dry-run)    DRY=1 ;;
+      -l|--list)       LIST=1 ;;
+      -h|--help)       echo "Usage: ytpb -c DIR -d DEST -b BIN [-n] [-l] [-h]"; exit 0 ;;
+      --)              shift; break ;;
+      *)               die "unknown option: $1" ;;
+    esac
+    shift
+  done
+  [[ -n "$CFG" ]] || die "missing required -c / --config-dir"
+}
+
+load_playlists() {
+  local f="$CFG/playlists.txt" line url label
+  [[ -f "$f" ]] || die "missing $f"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line=$(trim "${line%$'\r'}")
+    [[ -z "$line" || "$line" == [\#\;]* ]] && continue
+    url=$(trim "${line%%|*}")
+    label=$([[ "$line" == *"|"* ]] && trim "${line#*|}" || printf '%s' "$url")
+    [[ "$url" =~ ^https?:// ]] || die "invalid URL in playlists.txt: $url"
+    URLS+=("$url"); LABELS+=("${label:-$url}")
+  done < "$f"
+}
+
+playlist_id() {
+  local url=$1 digest re='[?&]list=([A-Za-z0-9_-]+)'
+  if [[ "$url" =~ $re ]]; then
+    printf '%s' "${BASH_REMATCH[1]}"
+  else
+    digest=$(sha1sum <<<"$url")
+    printf '%s' "${digest:0:12}"
+  fi
+}
+
+main() {
+  parse_args "$@"
+  load_playlists
+
+  if ((LIST)); then
+    local i
+    for i in "${!URLS[@]}"; do
+      printf '%s\t%s\n' "${LABELS[i]}" "${URLS[i]}"
+    done
+    exit 0
+  fi
+
+  [[ -n "$BIN" ]]  || die "missing required -b / --bin"
+  [[ -n "$DEST" ]] || die "missing required -d / --dest"
+  [[ -f "$CFG/yt-dlp.conf" ]] || die "missing $CFG/yt-dlp.conf"
+  need "$BIN" flock sha1sum wc
+
+  DEST=${DEST/#\~/${HOME:-}}; DEST=${DEST//\$HOME/${HOME:-}}; DEST=${DEST%/}
+  [[ "$DEST" == /* ]] || die "-d must be an absolute path: $DEST"
+
+  ((${#URLS[@]})) || { log "no active playlists"; exit 0; }
+
+  local state="$DEST/_ytpb" lock_hash ok=0 warn=0 fail=0
+  mkdir -p "$state/archive" || die "cannot create $state"
+  lock_hash=$(sha1sum <<<"$DEST")
+  lock_hash=${lock_hash:0:12}
+  exec 9>"${XDG_RUNTIME_DIR:-/tmp}/ytpb-$lock_hash.lock" || die "cannot open the lock file"
+  flock -n 9 || { log "another run is in progress, exiting"; exit 0; }
+
+  trap 'log "unexpected error at line $LINENO"' ERR
+
+  local i url label id arch before rc new args
+  for i in "${!URLS[@]}"; do
+    url=${URLS[i]}
+    label=${LABELS[i]}
+    id=$(playlist_id "$url")
+    arch="$state/archive/$id.txt"
+    before=$(lines "$arch")
+
+    args=(--ignore-config --config-locations "$CFG/yt-dlp.conf" -P "$DEST" --download-archive "$arch")
+    ((DRY)) && args+=(--simulate)
+
+    log "==> $label"
+    rc=0
+    "$BIN" "${args[@]}" -- "$url" || rc=$?
+    new=$(( $(lines "$arch") - before ))
+
+    case "$rc" in
+      0) ok=$((ok+1));     log "    ok: $new new" ;;
+      1) warn=$((warn+1)); log "    $new new; items skipped/failed (rc=1)" ;;
+      *) fail=$((fail+1)); log "    FAILED (rc=$rc)" ;;
+    esac
+  done
+
+  log "summary: $ok ok, $warn with warnings, $fail failed"
+  ((fail)) && exit 1
+  ((warn)) && exit 3
+  exit 0
+}
+
+main "$@"
