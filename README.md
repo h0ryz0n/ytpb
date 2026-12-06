@@ -1,7 +1,7 @@
 # ytpb - YouTube PlayBack
 *A minimal Linux yt-dlp wrapper to synchronize your YouTube playlists for offline play. For use only with free content.*
 
-YouTube PlayBack is a minimal, daemon-free synchronization client for YouTube playlists.
+YouTube PlayBack (Playlist Backup) is a minimal, daemon-free synchronization client for YouTube playlists.
 Useful if you want your personal playlists on disk.
 A compact bash wrapper around `yt-dlp`; all configuration lives in plain text files
 and explicit CLI flags (no configuration through environment variables).
