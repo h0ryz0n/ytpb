@@ -1,0 +1,4 @@
+# Format: <url> [| <label>]   (# or ; comments and blank lines ignored)
+https://www.youtube.com/playlist?list=PLxxxxxxxxxxxxxxxxxxxxxxxx | Music - chill
+# https://www.youtube.com/playlist?list=PLyyyyyyyyyyyyyyyyyyyyyyyy | Music - rock (PAUSED)
+# https://www.youtube.com/playlist?list=PLzzzzzzzzzzzzzzzzzzzzzzzz | My pending podcasts (PAUSED)
