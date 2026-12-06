@@ -1,4 +1,3 @@
-```markdown
 # ytpb - YouTube PlayBack
 *A minimal Linux yt-dlp wrapper to synchronize the audio of your YouTube playlists for offline play. For use only with free content.*
 
