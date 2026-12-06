@@ -1,0 +1,18 @@
+[Unit]
+Description=YouTube PlayBack service
+
+[Service]
+Type=oneshot
+Environment="PATH=%h/.local/bin:%h/.deno/bin:/usr/local/bin:/usr/bin:/bin"
+# Refresh yt-dlp first (YouTube breaks old versions often). The leading "-" ignores a
+# failure, e.g. a distro-packaged yt-dlp cannot self-update.
+ExecStartPre=-%h/.local/bin/yt-dlp -U
+# Adjust -d (destination) and -b (yt-dlp binary) to your setup.
+ExecStart=%h/.local/bin/ytpb -c %E/ytpb -d %h/Music/ytpb -b %h/.local/bin/yt-dlp
+# exit 3 = finished with item warnings (see README, "Exit codes"): keep the unit green.
+# Remove this line if you prefer a failed unit whenever yt-dlp reported any error.
+SuccessExitStatus=3
+# a hung run would otherwise block every future timer activation
+TimeoutStartSec=12h
+Nice=19
+IOSchedulingClass=idle
