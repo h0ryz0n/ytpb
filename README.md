@@ -120,6 +120,6 @@ YouTube changes often and old `yt-dlp` versions stop working. `ytpb` does not up
 yt-dlp -U
 ```
 
-(On a distro-packaged or `pipx` install, use your package manager or `pipx upgrade yt-dlp` instead.)
+On a distro-packaged or `pipx` install, use your package manager or `pipx upgrade yt-dlp` instead.
 
 ```
