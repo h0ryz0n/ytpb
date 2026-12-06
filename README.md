@@ -124,5 +124,3 @@ yt-dlp -U
 (On a distro-packaged or `pipx` install, use your package manager or `pipx upgrade yt-dlp` instead.)
 
 ```
-
-```
