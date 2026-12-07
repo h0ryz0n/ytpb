@@ -25,7 +25,7 @@ and explicit CLI flags (no configuration through environment variables).
 ```bash
 # 1. Clone/download this repo, enter it, and fetch yt-dlp
 cd ytpb
-curl -fL [https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux](https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux) -o ./bin/yt-dlp
+curl -fL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o ./bin/yt-dlp
 chmod +x ./bin/yt-dlp
 
 # 2. Create local config and add playlists (<url> | <optional label>, # pauses/comments)
